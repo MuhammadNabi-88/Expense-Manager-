@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Manager</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172033'/%3E%3Cpath d='M9 21l5-6 4 3 5-8' fill='none' stroke='%235FD3B0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#172033"/><path d="M9 21l5-6 4 3 5-8" fill="none" stroke="#5FD3B0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Expense Manager</span>
+      </div>
+      <nav aria-label="Main">
+        <a href="#overview" data-view="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6v-9h-6v9zm0-16v5h6V4h-6z"/></svg>
+          Overview
+        </a>
+        <a href="#transactions" data-view="transactions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>
+          Transactions
+        </a>
+      </nav>
+      <p class="rail-note">Demo data is regenerated whenever the server restarts.</p>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="month" role="group" aria-label="Month">
+          <button type="button" id="prev" class="icon-btn" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <h1 id="month-label">Month</h1>
+          <button type="button" id="next" class="icon-btn" aria-label="Next month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+        <button type="button" class="btn primary" id="add-btn">Add transaction</button>
+      </header>
+
+      <main>
+        <section id="view-overview" aria-label="Overview">
+          <div class="grid">
+            <article class="card hero">
+              <p class="hero-label">Balance</p>
+              <p class="hero-value" id="balance">–</p>
+              <dl class="hero-stats">
+                <div><dt>Income</dt><dd id="income">–</dd></div>
+                <div><dt>Expenses</dt><dd id="expense">–</dd></div>
+              </dl>
+              <div class="rate">
+                <div class="rate-bar" aria-hidden="true"><span id="rate-fill"></span></div>
+                <p id="rate-text"></p>
+              </div>
+            </article>
+
+            <article class="card">
+              <h2>Spending by category</h2>
+              <div class="donut">
+                <div class="donut-canvas"><canvas id="chart-cat" aria-label="Spending by category"></canvas></div>
+                <ul id="cat-legend" class="legend"></ul>
+              </div>
+            </article>
+
+            <article class="card">
+              <h2>Income and expenses, last 6 months</h2>
+              <div class="chart-box"><canvas id="chart-trend" aria-label="Income and expenses over six months"></canvas></div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Latest transactions</h2>
+                <a href="#transactions" class="link">See all</a>
+              </div>
+              <ul id="recent" class="recent"></ul>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-transactions" aria-label="Transactions" hidden>
+          <div class="card">
+            <div class="filters">
+              <input type="search" id="flt-q" placeholder="Search by title" aria-label="Search by title" autocomplete="off">
+              <select id="flt-type" aria-label="Filter by type">
+                <option value="">All types</option>
+                <option value="INCOME">Income</option>
+                <option value="EXPENSE">Expenses</option>
+              </select>
+              <select id="flt-cat" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Title</th><th>Category</th><th class="num">Amount</th><th><span class="sr">Actions</span></th></tr>
+                </thead>
+                <tbody id="tx-body"></tbody>
+              </table>
+            </div>
+            <div id="empty" class="empty" hidden>
+              <p><strong>No transactions found</strong></p>
+              <p>Clear the filters, pick another month, or add a transaction.</p>
+            </div>
+            <p id="tx-summary" class="summary"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="tx-dialog" aria-labelledby="dlg-title">
+    <form id="tx-form" novalidate>
+      <h2 id="dlg-title">Add transaction</h2>
+
+      <fieldset class="seg">
+        <legend class="sr">Type</legend>
+        <label><input type="radio" name="type" value="EXPENSE" checked><span>Expense</span></label>
+        <label><input type="radio" name="type" value="INCOME"><span>Income</span></label>
+      </fieldset>
+
+      <div class="field">
+        <label for="m-title">Title</label>
+        <input id="m-title" name="title" maxlength="120" autocomplete="off">
+        <p class="err" data-err="title"></p>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="m-amount">Amount (EUR)</label>
+          <input id="m-amount" name="amount" type="number" step="0.01" min="0" inputmode="decimal">
+          <p class="err" data-err="amount"></p>
+        </div>
+        <div class="field">
+          <label for="m-date">Date</label>
+          <input id="m-date" name="date" type="date">
+          <p class="err" data-err="date"></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="m-category">Category</label>
+        <select id="m-category" name="category"></select>
+        <p class="err" data-err="category"></p>
+      </div>
+
+      <div class="field">
+        <label for="m-note">Note (optional)</label>
+        <input id="m-note" name="note" maxlength="255" autocomplete="off">
+        <p class="err" data-err="note"></p>
+      </div>
+
+      <p class="err" id="form-err" role="alert"></p>
+
+      <div class="actions">
+        <button type="button" class="btn" id="cancel">Cancel</button>
+        <button type="submit" class="btn primary" id="save">Save transaction</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="del-dialog" aria-labelledby="del-title">
+    <h2 id="del-title">Delete this transaction?</h2>
+    <p id="del-text" class="muted"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="del-cancel">Keep it</button>
+      <button type="button" class="btn danger" id="del-confirm">Delete transaction</button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
